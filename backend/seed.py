@@ -1,4 +1,5 @@
-from app import app
+from app import create_app
+app = create_app('dev')
 from database import db
 from models import User, Skill, Interest, Event
 from werkzeug.security import generate_password_hash
@@ -32,7 +33,8 @@ def seed_database():
                 password_hash=generate_password_hash("password123"),
                 branch=random.choice(branches),
                 year=random.choice(years),
-                bio=f"Hi, I'm Student {i}. Enthusiastic about tech."
+                bio=f"Hi, I'm Student {i}. Enthusiastic about tech.",
+                is_verified=True  # Pre-verified for demo
             )
             db.session.add(user)
         

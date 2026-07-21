@@ -6,16 +6,22 @@ A full-stack Smart Campus Social Networking System built for college students to
 - `backend/` - Python Flask API, SQLite database, and Scikit-Learn ML models.
 - `frontend/` - Modern Glassmorphism Single-Page Application (HTML/CSS/JS).
 
-## How to Run locally
+## How to Run Locally
 
-### 1. Start the Backend API
+### 1. Using Docker Compose (Recommended)
+1. Ensure Docker and Docker Compose are installed.
+2. Run `docker-compose up --build -d` in the root directory.
+3. The API will be available at `http://localhost:5000` and connected to a PostgreSQL database.
+
+### 2. Manual Setup (Development)
 1. Open a terminal in the `backend/` directory.
 2. Activate the virtual environment: `.\venv\Scripts\activate` (Windows) or `source venv/bin/activate` (Mac/Linux).
-3. (Optional) Run the seed script to reset data: `python seed.py`
-4. Start the server: `python app.py`
-5. The API will run on `http://127.0.0.1:5000`.
+3. Install dependencies: `pip install -r requirements.txt`
+4. (Optional) Run the seed script to reset data: `python seed.py`
+5. Start the server: `flask run` or `python app.py`
+6. The API will run on `http://127.0.0.1:5000`.
 
-### 2. Start the Frontend Application
+### 3. Start the Frontend Application
 Since the frontend is a Vanilla JavaScript application using the Fetch API with absolute paths to localhost, you can simply open the `index.html` file in your browser.
 1. Navigate to the `frontend/` directory.
 2. Double click the `index.html` file to open it in Chrome/Edge/Firefox.

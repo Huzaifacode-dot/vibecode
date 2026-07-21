@@ -1,10 +1,9 @@
-const API_URL = 'http://127.0.0.1:5000/api';
+const API_URL = 'http://127.0.0.1:5000/api/v1';
 
 let currentUser = JSON.parse(localStorage.getItem('user')) || null;
-let currentToken = localStorage.getItem('token') || null;
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (!currentToken || !currentUser || !currentUser.is_admin) {
+    if (!currentUser || !currentUser.is_admin) {
         window.location.href = 'index.html'; // Kick out non-admins
         return;
     }
@@ -13,8 +12,10 @@ document.addEventListener('DOMContentLoaded', () => {
     navigateAdmin('dashboard');
 });
 
-function logout() {
-    localStorage.removeItem('token');
+async function logout() {
+    try {
+        await apiCall('/auth/logout', 'POST');
+    } catch (e) { }
     localStorage.removeItem('user');
     window.location.href = 'index.html';
 }
@@ -26,11 +27,22 @@ function showToast(message, type = 'success') {
     setTimeout(() => { toast.className = 'toast hidden'; }, 3000);
 }
 
+function getCookie(name) {
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop().split(';').shift();
+    return null;
+}
+
 async function apiCall(endpoint, method = 'GET', body = null) {
     const headers = { 'Content-Type': 'application/json' };
-    if (currentToken) headers['Authorization'] = `Bearer ${currentToken}`;
+    
+    if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+        const csrfToken = getCookie('csrf_token');
+        if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+    }
 
-    const config = { method, headers };
+    const config = { method, headers, credentials: 'include' };
     if (body) config.body = JSON.stringify(body);
 
     try {

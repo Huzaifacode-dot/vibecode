@@ -19,21 +19,25 @@
                 <i class="fas fa-network-wired"></i> <span class="logo-text">CampusConnect</span>
             </div>
             <nav class="sidebar-nav">
-                <a href="#" onclick="navigate('dashboard')" id="nav-dashboard"><i class="fas fa-home"></i>
+                <a href="#" onclick="window.navigate('dashboard')" id="nav-dashboard"><i class="fas fa-home"></i>
                     <span>Dashboard</span></a>
-                <a href="#" onclick="navigate('profile')" id="nav-profile"><i class="fas fa-user-circle"></i>
+                <a href="#" onclick="window.navigate('profile')" id="nav-profile"><i class="fas fa-user-circle"></i>
                     <span>Profile</span></a>
-                <a href="#" onclick="navigate('feed')" id="nav-feed"><i class="fas fa-stream"></i> <span>Social
+                <a href="#" onclick="window.navigate('feed')" id="nav-feed"><i class="fas fa-stream"></i> <span>Social
                         Feed</span></a>
-                <a href="#" onclick="navigate('events')" id="nav-events"><i class="fas fa-calendar-alt"></i>
+                <a href="#" onclick="window.navigate('events')" id="nav-events"><i class="fas fa-calendar-alt"></i>
                     <span>Events</span></a>
-                <a href="#" onclick="navigate('chat')" id="nav-chat"><i class="fas fa-comment-dots"></i>
+                <a href="#" onclick="window.navigate('chat')" id="nav-chat"><i class="fas fa-comment-dots"></i>
                     <span>Messages</span></a>
-                <a href="#" onclick="navigate('skill_gap')" id="nav-skill_gap"><i class="fas fa-robot"></i> <span>Skill
+                <a href="#" onclick="window.navigate('skill_gap')" id="nav-skill_gap"><i class="fas fa-robot"></i> <span>Skill
                         Gap Analyzer</span></a>
-                <a href="#" onclick="navigate('attendance')" id="nav-attendance"><i class="fas fa-clipboard-list"></i>
+                <a href="#" onclick="window.navigate('attendance')" id="nav-attendance"><i class="fas fa-clipboard-list"></i>
                     <span>Attendance</span></a>
-                <a href="#" onclick="navigate('admin')" id="nav-admin" class="hidden"><i class="fas fa-shield-alt"></i>
+                <a href="#" onclick="window.navigate('people')" id="nav-people"><i class="fas fa-users"></i>
+                    <span>People</span></a>
+                <a href="#" onclick="window.navigate('ai_assistant')" id="nav-ai_assistant"><i class="fas fa-robot"></i>
+                    <span>AI Assistant</span></a>
+                <a href="#" onclick="window.navigate('admin')" id="nav-admin" class="hidden"><i class="fas fa-shield-alt"></i>
                     <span>Admin Panel</span></a>
             </nav>
         </aside>
@@ -75,9 +79,9 @@
                                 style="color: var(--text-muted); font-size:0.8rem;"></i>
                         </button>
                         <div class="dropdown-menu hidden" id="profile-dropdown">
-                            <a href="#" onclick="navigate('profile')" class="dropdown-item"><i
+                            <a href="#" onclick="window.navigate('profile')" class="dropdown-item"><i
                                     class="fas fa-user text-primary"></i> My Profile</a>
-                            <a href="#" onclick="logout()" class="dropdown-item" style="color: var(--danger);"><i
+                            <a href="#" onclick="window.logout()" class="dropdown-item" style="color: var(--danger);"><i
                                     class="fas fa-sign-out-alt"></i> Logout</a>
                         </div>
                     </div>
@@ -94,7 +98,9 @@
     <!-- Notification Toast -->
     <div id="toast" class="toast hidden"></div>
 
-    <script src="app.js"></script>
+    <!-- Socket.io -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+    <script type="module" src="js/main.js?v=1784489980"></script>
     <script>
         function toggleSidebar() {
             document.getElementById('sidebar').classList.toggle('collapsed');
@@ -125,7 +131,11 @@
         }
         function handleGlobalSearch(e) {
             if (e.key === 'Enter') {
-                alert('Search query: ' + e.target.value + ' (Integration pending within Chat/Recs)');
+                const q = e.target.value.trim();
+                if (q) {
+                    window._globalSearchQuery = q;
+                    window.navigate('people');
+                }
             }
         }
     </script>
