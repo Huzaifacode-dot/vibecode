@@ -4,7 +4,7 @@ A full-stack Smart Campus Social Networking System built for college students to
 
 ## Project Structure
 - `backend/` - Python Flask API, SQLite database, and Scikit-Learn ML models.
-- `frontend/` - Modern Glassmorphism Single-Page Application (HTML/CSS/JS).
+- `frontend/` - Modular Vanilla JS Single-Page Application (HTML/CSS/JS with ES6 modules).
 
 ## How to Run Locally
 
@@ -22,9 +22,10 @@ A full-stack Smart Campus Social Networking System built for college students to
 6. The API will run on `http://127.0.0.1:5000`.
 
 ### 3. Start the Frontend Application
-Since the frontend is a Vanilla JavaScript application using the Fetch API with absolute paths to localhost, you can simply open the `index.html` file in your browser.
+Since the frontend now uses modular JavaScript (ES6 modules), you need to serve it via a local web server to avoid CORS issues.
 1. Navigate to the `frontend/` directory.
-2. Double click the `index.html` file to open it in Chrome/Edge/Firefox.
+2. Run a local server, for example using Python: `python -m http.server 8000`
+3. Open your browser and navigate to `http://localhost:8000`.
 
 ## Demo Flow 
 1. **Login**: Use the `Demo Student` quick-login button (`priyasharma@college.edu` / `password123`).
