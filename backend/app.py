@@ -43,6 +43,14 @@ def create_app(config_name=None):
     # Load Config
     config_obj = config_by_name.get(config_name, config_by_name['dev'])
     app.config.from_object(config_obj)
+    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+
+    @app.after_request
+    def add_header(response):
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, post-check=0, pre-check=0, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '-1'
+        return response
     
     # Initialize SocketIO
     socketio = SocketIO(app, cors_allowed_origins='*', logger=True, engineio_logger=True)
@@ -54,7 +62,7 @@ def create_app(config_name=None):
         os.makedirs(app.config['UPLOAD_FOLDER'])
         
     # Initialize CORS
-    CORS(app)
+    CORS(app, supports_credentials=True, origins=["http://127.0.0.1:8080", "http://localhost:8080", "http://localhost:5000", "http://127.0.0.1:5000"])
     
     # Initialize db, migrate, and limiter
     db.init_app(app)
@@ -78,8 +86,6 @@ def create_app(config_name=None):
     from routes.posts import posts_bp
     from routes.events import events_bp
     from routes.chat import chat_bp
-    from routes.attendance import attendance_bp
-    from routes.recommendations import recommendations_bp
     from routes.admin import admin_bp
     from routes.notifications import notifications_bp
     from routes.search import search_bp
@@ -92,8 +98,6 @@ def create_app(config_name=None):
     app.register_blueprint(posts_bp, url_prefix='/api/v1')
     app.register_blueprint(events_bp, url_prefix='/api/v1')
     app.register_blueprint(chat_bp, url_prefix='/api/v1')
-    app.register_blueprint(attendance_bp, url_prefix='/api/v1')
-    app.register_blueprint(recommendations_bp, url_prefix='/api/v1')
     app.register_blueprint(admin_bp, url_prefix='/api/v1/admin')
     app.register_blueprint(notifications_bp, url_prefix='/api/v1/notifications')
     app.register_blueprint(search_bp, url_prefix='/api/v1/search')
@@ -105,13 +109,28 @@ def create_app(config_name=None):
     # Static files routing
     @app.route('/')
     def serve_index():
-        return send_from_directory(app.static_folder, 'index.html')
+        response = send_from_directory(app.static_folder, 'index.html')
+        response.headers['Cache-Control'] = 'no-cache'
+        return response
 
     @app.route('/<path:path>')
     def serve_static(path):
-        if os.path.exists(os.path.join(app.static_folder, path)):
-            return send_from_directory(app.static_folder, path)
-        return send_from_directory(app.static_folder, 'index.html')
+        if path.startswith('api/'):
+            return jsonify({"message": "Resource not found.", "error_code": "not_found"}), 404
+            
+        file_path = path
+        if not os.path.exists(os.path.join(app.static_folder, path)):
+            file_path = 'index.html'
+            
+        response = send_from_directory(app.static_folder, file_path)
+        
+        # Cache static assets (CSS, JS, images, fonts) for 1 hour
+        if path.endswith(('.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.woff2')):
+            response.headers['Cache-Control'] = 'public, max-age=3600'
+        else:
+            response.headers['Cache-Control'] = 'no-cache'
+            
+        return response
 
     @app.route('/uploads/<filename>')
     def serve_upload(filename):
@@ -176,4 +195,6 @@ def create_app(config_name=None):
 
 if __name__ == '__main__':
     app = create_app()
-    app.extensions['socketio'].run(app, debug=True, port=5000, allow_unsafe_werkzeug=True)
+    from waitress import serve
+    print("Starting production server with Waitress on port 5000...")
+    serve(app, host='0.0.0.0', port=5000)

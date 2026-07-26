@@ -19,21 +19,20 @@ window.showToast = showToast;
 window.formatTimeAgo = formatTimeAgo;
 window.debounceSearch = debounceSearch;
 window.toggleTheme = toggleTheme;
-import { renderAIAssistant, handleAIChat } from './views/ai_assistant.js';
+import { renderAIAssistant } from './views/ai_assistant.js?v=15';
 window.renderAIAssistant = renderAIAssistant;
-window.handleAIChat = handleAIChat;
-import { renderAttendance, fetchAttendanceSummary, markAttendance, predictAttendanceRisk } from './views/attendance.js';
-window.renderAttendance = renderAttendance;
-window.fetchAttendanceSummary = fetchAttendanceSummary;
-window.markAttendance = markAttendance;
-window.predictAttendanceRisk = predictAttendanceRisk;
-import { logout, renderLogin, renderSignup, handleLogin, handleSignup } from './views/auth.js';
+
+
+import { logout, renderLogin, renderSignup, handleLogin, handleSignup, renderRoleSelection, renderAdminLogin, handleAdminLogin } from './views/auth.js?v=15';
 window.logout = logout;
 window.renderLogin = renderLogin;
 window.renderSignup = renderSignup;
 window.handleLogin = handleLogin;
 window.handleSignup = handleSignup;
-import { renderChat, fetchRecentChats, renderChatList, filterChats, selectChatUser, handleTyping, simulateTypingReply, handleSendMessage, fetchChatHistory } from './views/chat.js';
+window.renderRoleSelection = renderRoleSelection;
+window.renderAdminLogin = renderAdminLogin;
+window.handleAdminLogin = handleAdminLogin;
+import { renderChat, fetchRecentChats, renderChatList, filterChats, selectChatUser, handleTyping, simulateTypingReply, handleSendMessage, fetchChatHistory } from './views/chat.js?v=15';
 window.renderChat = renderChat;
 window.fetchRecentChats = fetchRecentChats;
 window.renderChatList = renderChatList;
@@ -43,41 +42,38 @@ window.handleTyping = handleTyping;
 window.simulateTypingReply = simulateTypingReply;
 window.handleSendMessage = handleSendMessage;
 window.fetchChatHistory = fetchChatHistory;
-import { renderDashboard, initDashboardCharts, fetchRecommendations } from './views/dashboard.js';
-window.renderDashboard = renderDashboard;
-window.initDashboardCharts = initDashboardCharts;
-window.fetchRecommendations = fetchRecommendations;
-import { renderEvents, toggleEventModal, handleCreateEvent, fetchEvents, joinEvent } from './views/events.js';
+import { renderEvents, toggleEventModal, handleCreateEvent, fetchEvents, toggleEvent } from './views/events.js?v=15';
 window.renderEvents = renderEvents;
 window.toggleEventModal = toggleEventModal;
 window.handleCreateEvent = handleCreateEvent;
 window.fetchEvents = fetchEvents;
-window.joinEvent = joinEvent;
-import { renderFeed, fetchFeed, handleCreatePost, likePost, handleCommentPost } from './views/feed.js';
+window.toggleEvent = toggleEvent;
+import { renderFeed, fetchFeed, handleCreatePost, likePost, handleCommentPost } from './views/feed.js?v=15';
 window.renderFeed = renderFeed;
 window.fetchFeed = fetchFeed;
 window.handleCreatePost = handleCreatePost;
 window.likePost = likePost;
 window.handleCommentPost = handleCommentPost;
-import { fetchNotifications, markNotifRead } from './views/notifications.js';
+import { fetchNotifications, markNotifRead } from './views/notifications.js?v=15';
 window.fetchNotifications = fetchNotifications;
 window.markNotifRead = markNotifRead;
-import { renderPeople, fetchPeople, fetchPendingRequests, sendConnectionRequest, respondToConnection } from './views/people.js';
+import { renderPeople, fetchPeople, fetchPendingRequests, sendConnectionRequest, respondToConnection } from './views/people.js?v=15';
 window.renderPeople = renderPeople;
 window.fetchPeople = fetchPeople;
 window.fetchPendingRequests = fetchPendingRequests;
 window.sendConnectionRequest = sendConnectionRequest;
 window.respondToConnection = respondToConnection;
-import { renderProfile, handleProfileUpdate, handlePhotoUpload, viewPublicProfile, renderPublicProfile } from './views/profile.js';
+import { renderProfile, handleProfileUpdate, handlePhotoUpload, viewPublicProfile, renderPublicProfile } from './views/profile.js?v=15';
 window.renderProfile = renderProfile;
 window.handleProfileUpdate = handleProfileUpdate;
 window.handlePhotoUpload = handlePhotoUpload;
 window.viewPublicProfile = viewPublicProfile;
 window.renderPublicProfile = renderPublicProfile;
-import { renderSkillGap, fetchProjectsForSkillGap, analyzeSkillGap } from './views/skill_gap.js';
-window.renderSkillGap = renderSkillGap;
-window.fetchProjectsForSkillGap = fetchProjectsForSkillGap;
-window.analyzeSkillGap = analyzeSkillGap;
+
+import { renderOnboarding, initOnboarding } from './views/onboarding.js';
+window.renderOnboarding = renderOnboarding;
+window.initOnboarding = initOnboarding;
+
 
 // Expose state mutators for legacy support if needed
 import { state, setCurrentUser, setSelectedChatUser } from './core/state.js';
@@ -95,3 +91,4 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     window.initApp();
 });
+

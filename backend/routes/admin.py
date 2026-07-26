@@ -1,7 +1,7 @@
 from flask import Blueprint, request, jsonify
 from extensions import db
 from models import User, AdminAuditLog, Message, Event
-from utils.auth import roles_required
+from utils.auth import roles_required, login_required
 from utils.validators import validate_pagination, require_fields
 from ml.fake_detection import scan_for_fake_profiles
 from werkzeug.security import generate_password_hash
@@ -38,6 +38,7 @@ def calculate_trust_score(user, is_anomaly_flagged):
     return user.trust_score
 
 @admin_bp.route('/users', methods=['GET'])
+@login_required
 @roles_required('admin')
 def get_all_users(current_user):
     page, per_page = validate_pagination(default_page=1, default_per_page=10, max_per_page=50)
@@ -55,6 +56,7 @@ def get_all_users(current_user):
     }), 200
 
 @admin_bp.route('/suspend/<int:user_id>', methods=['POST'])
+@login_required
 @roles_required('admin')
 def toggle_suspend_user(current_user, user_id):
     user = db.session.get(User, user_id)
@@ -73,6 +75,7 @@ def toggle_suspend_user(current_user, user_id):
     return jsonify({"message": f"User {user.name} suspension status set to {user.is_suspended}"}), 200
 
 @admin_bp.route('/user/<int:user_id>', methods=['DELETE'])
+@login_required
 @roles_required('admin')
 def delete_user(current_user, user_id):
     user = db.session.get(User, user_id)
@@ -90,6 +93,7 @@ def delete_user(current_user, user_id):
     return jsonify({"message": "User deleted successfully"}), 200
 
 @admin_bp.route('/run_fake_detection', methods=['POST'])
+@login_required
 @roles_required('admin')
 def run_fake_detection(current_user):
     users = User.query.all()
@@ -110,6 +114,7 @@ def run_fake_detection(current_user):
     return jsonify({"message": f"Detection complete. {suspicious_count} accounts flagged."}), 200
 
 @admin_bp.route('/stats', methods=['GET'])
+@login_required
 @roles_required('admin')
 def get_admin_stats(current_user):
     total_users = User.query.count()
@@ -129,6 +134,7 @@ def get_admin_stats(current_user):
     }), 200
 
 @admin_bp.route('/send_warning', methods=['POST'])
+@login_required
 @roles_required('admin')
 def send_admin_warning(current_user):
     data = request.get_json() or {}
@@ -152,6 +158,7 @@ def send_admin_warning(current_user):
     return jsonify({"message": "Warning sent"}), 200
 
 @admin_bp.route('/reset_password/<int:user_id>', methods=['POST'])
+@login_required
 @roles_required('admin')
 def reset_user_password(current_user, user_id):
     user = db.session.get(User, user_id)
@@ -166,6 +173,7 @@ def reset_user_password(current_user, user_id):
     return jsonify({"message": f"Password for {user.name} reset to: {default_pw}"}), 200
 
 @admin_bp.route('/audit_logs', methods=['GET'])
+@login_required
 @roles_required('admin')
 def get_audit_logs(current_user):
     page, per_page = validate_pagination(default_page=1, default_per_page=20, max_per_page=100)
@@ -183,6 +191,7 @@ def get_audit_logs(current_user):
     }), 200
 
 @admin_bp.route('/event/<int:event_id>', methods=['DELETE'])
+@login_required
 @roles_required('admin')
 def delete_event_admin(current_user, event_id):
     event = db.session.get(Event, event_id)
@@ -195,3 +204,34 @@ def delete_event_admin(current_user, event_id):
     
     log_admin_action(current_user.id, f"Deleted event: {title}", target_id=None)
     return jsonify({"message": "Event removed successfully"}), 200
+
+@admin_bp.route('/low_attendance', methods=['GET'])
+@login_required
+@roles_required('admin')
+def get_low_attendance(current_user):
+    users = User.query.filter_by(is_admin=False).all()
+    low_attendance_list = []
+    
+    for user in users:
+        records = user.attendance_records
+        if not records:
+            continue
+            
+        total_attended = sum(r.classes_attended for r in records)
+        total_classes = sum(r.subject.total_classes for r in records if r.subject)
+        
+        if total_classes == 0:
+            continue
+            
+        overall_attendance = (total_attended / total_classes) * 100
+        
+        if overall_attendance < 75: # 75% threshold
+            status = "Critical Risk" if overall_attendance < 65 else "At Risk"
+            low_attendance_list.append({
+                "user_id": user.id,
+                "name": user.name,
+                "overall_attendance": round(overall_attendance, 1),
+                "status": status
+            })
+            
+    return jsonify({"low_attendance": low_attendance_list}), 200

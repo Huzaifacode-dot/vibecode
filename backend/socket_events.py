@@ -19,16 +19,30 @@ def register_socket_events(socketio):
             room = f"user_{user_id}"
             join_room(room)
             print(f"Client {request.sid} joined room {room}")
-        print(f"Client disconnected: {request.sid}")
 
     @socketio.on('join_notifications')
     def handle_join_notifications(data):
         # In a real app, verify token and join a user-specific room
         pass
 
-    @socketio.on('send_message')
-    def handle_send_message(data):
-        # We can echo it back or rely on the REST API to broadcast it.
-        # If we use socket only, we'd save to DB here.
-        # But Phase 3 says "Convert polling chat to sockets". Let's broadcast it here.
-        pass
+    @socketio.on('typing')
+    def handle_typing(data):
+        receiver_id = data.get('receiver_id')
+        sender_id = data.get('sender_id')
+        if receiver_id and sender_id:
+            socketio.emit('user_typing', {'sender_id': sender_id}, to=f"user_{receiver_id}")
+
+    @socketio.on('stop_typing')
+    def handle_stop_typing(data):
+        receiver_id = data.get('receiver_id')
+        sender_id = data.get('sender_id')
+        if receiver_id and sender_id:
+            socketio.emit('user_stop_typing', {'sender_id': sender_id}, to=f"user_{receiver_id}")
+            
+    @socketio.on('message_read')
+    def handle_message_read(data):
+        receiver_id = data.get('receiver_id')
+        sender_id = data.get('sender_id')
+        message_id = data.get('message_id')
+        if receiver_id and sender_id:
+            socketio.emit('message_read_receipt', {'sender_id': sender_id, 'message_id': message_id}, to=f"user_{receiver_id}")

@@ -1,21 +1,31 @@
 from flask import Blueprint, request, jsonify
 from extensions import db
-from models import Event, EventParticipant, User
+from models import Event, EventRSVP, User
 from utils.auth import login_required, roles_required
 from utils.validators import validate_pagination, require_fields
 
 events_bp = Blueprint('events', __name__)
 
 @events_bp.route('/events', methods=['GET'])
-def get_events():
+@login_required
+def get_events(current_user):
     page, per_page = validate_pagination(default_page=1, default_per_page=10, max_per_page=50)
     
     pagination = Event.query.order_by(Event.id.desc()).paginate(
         page=page, per_page=per_page, error_out=False
     )
     
+    events_list = []
+    for e in pagination.items:
+        e_dict = e.to_dict()
+        # Ensure we can check RSVPs
+        rsvps = EventRSVP.query.filter_by(event_id=e.id).all()
+        e_dict['user_has_joined'] = any(p.user_id == current_user.id for p in rsvps)
+        e_dict['participants'] = len(rsvps)
+        events_list.append(e_dict)
+    
     return jsonify({
-        "events": [e.to_dict() for e in pagination.items],
+        "events": events_list,
         "total": pagination.total,
         "page": pagination.page,
         "pages": pagination.pages,
@@ -23,7 +33,7 @@ def get_events():
     }), 200
 
 @events_bp.route('/create_event', methods=['POST'])
-@roles_required('faculty', 'admin')
+@login_required
 def create_event(current_user):
     data = request.get_json() or {}
     
@@ -59,9 +69,9 @@ def delete_event(current_user, event_id):
     
     return jsonify({"message": "Event removed successfully"}), 200
 
-@events_bp.route('/join_event', methods=['POST'])
+@events_bp.route('/toggle_event_join', methods=['POST'])
 @login_required
-def join_event(current_user):
+def toggle_event_join(current_user):
     data = request.get_json() or {}
     event_id = data.get('event_id')
     
@@ -72,11 +82,13 @@ def join_event(current_user):
     if not event:
         return jsonify({"message": "Event not found"}), 404
         
-    if EventParticipant.query.filter_by(event_id=event_id, user_id=current_user.id).first():
-        return jsonify({"message": "Already joined"}), 400
-        
-    participant = EventParticipant(event_id=event_id, user_id=current_user.id)
-    db.session.add(participant)
-    db.session.commit()
-    
-    return jsonify({"message": "Joined event successfully"}), 200
+    participant = EventRSVP.query.filter_by(event_id=event_id, user_id=current_user.id).first()
+    if participant:
+        db.session.delete(participant)
+        db.session.commit()
+        return jsonify({"message": "Left event successfully", "joined": False}), 200
+    else:
+        new_participant = EventRSVP(event_id=event_id, user_id=current_user.id)
+        db.session.add(new_participant)
+        db.session.commit()
+        return jsonify({"message": "Joined event successfully", "joined": True}), 200

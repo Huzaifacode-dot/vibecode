@@ -61,18 +61,24 @@ def feed(current_user):
         ).all()
     } if post_ids else set()
 
+    comments_by_post = {}
+    if post_ids:
+        all_comments = (
+            PostComment.query
+            .options(joinedload(PostComment.author))
+            .filter(PostComment.post_id.in_(post_ids))
+            .order_by(PostComment.created_at.asc())
+            .all()
+        )
+        for c in all_comments:
+            comments_by_post.setdefault(c.post_id, []).append(c)
+
     for post_dict in feed_data['posts']:
         post_dict['user_has_liked'] = post_dict['id'] in liked_ids
         
-        comments = (
-            PostComment.query
-            .options(joinedload(PostComment.author))
-            .filter_by(post_id=post_dict['id'])
-            .order_by(PostComment.created_at.asc())
-            .limit(10)
-            .all()
-        )
-        post_dict['comments_data'] = [c.to_dict() for c in comments]
+        # Take up to 10 comments per post from our pre-fetched dictionary
+        post_comments = comments_by_post.get(post_dict['id'], [])[:10]
+        post_dict['comments_data'] = [c.to_dict() for c in post_comments]
 
     return jsonify({
         "feed": feed_data['posts'],

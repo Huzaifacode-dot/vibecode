@@ -42,6 +42,7 @@ class AttendanceRecord(db.Model):
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
+    username = db.Column(db.String(80), unique=True, nullable=True)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     branch = db.Column(db.String(50))
@@ -59,20 +60,62 @@ class User(db.Model):
     trust_score = db.Column(db.Integer, default=50)
     profile_photo = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    # Onboarding
+    onboarding_completed = db.Column(db.Boolean, default=False)
+    onboarding_step = db.Column(db.Integer, default=0)
+
+    # Extended profile fields (collected during onboarding)
+    phone = db.Column(db.String(30), nullable=True)
+    date_of_birth = db.Column(db.String(20), nullable=True)
+    college = db.Column(db.String(120), nullable=True)
+    department = db.Column(db.String(100), nullable=True)
+    degree = db.Column(db.String(100), nullable=True)
+    semester = db.Column(db.String(20), nullable=True)
+    github_url = db.Column(db.String(255), nullable=True)
+    linkedin_url = db.Column(db.String(255), nullable=True)
+    portfolio_url = db.Column(db.String(255), nullable=True)
     
     # Relationships
-    skills = db.relationship('Skill', backref='user', lazy=True, cascade="all, delete-orphan")
-    interests = db.relationship('Interest', backref='user', lazy=True, cascade="all, delete-orphan")
+    skills = db.relationship('Skill', backref='user', lazy='selectin', cascade="all, delete-orphan")
+    interests = db.relationship('Interest', backref='user', lazy='selectin', cascade="all, delete-orphan")
     events_created = db.relationship('Event', backref='creator', lazy=True, cascade="all, delete-orphan")
     attendance_records = db.relationship('AttendanceRecord', backref='user', lazy=True, cascade="all, delete-orphan")
     posts = db.relationship('Post', backref='author', lazy=True, cascade="all, delete-orphan")
     post_likes = db.relationship('PostLike', backref='user', lazy=True, cascade="all, delete-orphan")
     post_comments = db.relationship('PostComment', backref='author', lazy=True, cascade="all, delete-orphan")
+    event_rsvps = db.relationship('EventRSVP', backref='user', lazy=True, cascade="all, delete-orphan")
+    communities = db.relationship('CommunityMember', backref='user', lazy=True, cascade="all, delete-orphan")
+    resources = db.relationship('Resource', backref='uploader', lazy=True, cascade="all, delete-orphan")
+    education = db.relationship('Education', backref='user', lazy='selectin', cascade="all, delete-orphan")
+    experience = db.relationship('Experience', backref='user', lazy='selectin', cascade="all, delete-orphan")
     
+    @property
+    def profile_completion(self):
+        score = 0
+        # Basic Info (30%): name, username, bio >= 20 chars
+        if self.name and self.username and self.bio and len(self.bio.strip()) >= 20:
+            score += 30
+        
+        # Academic Info (30%): college, degree, department/branch, year
+        if self.college and self.degree and (self.department or self.branch) and self.year:
+            score += 30
+            
+        # Skills & Interests (30%): >= 3 skills, >= 3 interests
+        if len(self.skills) >= 3 and len(self.interests) >= 3:
+            score += 30
+            
+        # Optional Info (10%): Any one of these indicates they added optional info
+        if self.phone or self.date_of_birth or self.github_url or self.linkedin_url or self.portfolio_url or len(self.education) > 0 or len(self.experience) > 0:
+            score += 10
+            
+        return score
+
     def to_dict(self):
         return {
             "id": self.id,
             "name": self.name,
+            "username": self.username,
             "email": self.email,
             "branch": self.branch,
             "year": self.year,
@@ -84,9 +127,25 @@ class User(db.Model):
             "profile_photo": self.profile_photo,
             "skills": [s.skill_name for s in self.skills],
             "interests": [i.interest_name for i in self.interests],
+            "education": [{"id": e.id, "school": e.school, "degree": e.degree, "start_year": e.start_year, "end_year": e.end_year} for e in self.education],
+            "experience": [{"id": e.id, "company": e.company, "role": e.role, "duration": e.duration, "description": e.description} for e in self.experience],
             "is_suspended": self.is_suspended,
             "is_verified": self.is_verified,
-            "created_at": self.created_at.isoformat() if self.created_at else None
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            # Onboarding
+            "onboarding_completed": self.onboarding_completed,
+            "onboarding_step": self.onboarding_step,
+            "profile_completion": self.profile_completion,
+            # Extended profile
+            "phone": self.phone,
+            "date_of_birth": self.date_of_birth,
+            "college": self.college,
+            "department": self.department,
+            "degree": self.degree,
+            "semester": self.semester,
+            "github_url": self.github_url,
+            "linkedin_url": self.linkedin_url,
+            "portfolio_url": self.portfolio_url,
         }
 
 class Report(db.Model):
@@ -98,7 +157,7 @@ class Report(db.Model):
     status = db.Column(db.String(50), default='pending') # pending, resolved, dismissed
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
-    reporter = db.relationship('User', backref='reports_filed', lazy=True)
+    reporter = db.relationship('User', backref=db.backref('reports_filed', cascade='all, delete-orphan'), lazy=True)
 
 class Block(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -110,8 +169,8 @@ class Block(db.Model):
         db.Index('idx_blocker_blocked', 'blocker_id', 'blocked_id', unique=True),
     )
 
-    blocker = db.relationship('User', foreign_keys=[blocker_id], backref='blocking', lazy=True)
-    blocked = db.relationship('User', foreign_keys=[blocked_id], backref='blocked_by', lazy=True)
+    blocker = db.relationship('User', foreign_keys=[blocker_id], backref=db.backref('blocking', cascade='all, delete-orphan'), lazy=True)
+    blocked = db.relationship('User', foreign_keys=[blocked_id], backref=db.backref('blocked_by', cascade='all, delete-orphan'), lazy=True)
 
 
 class AdminAuditLog(db.Model):
@@ -121,7 +180,7 @@ class AdminAuditLog(db.Model):
     target_id = db.Column(db.Integer, nullable=True)
     timestamp = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
-    admin = db.relationship('User', foreign_keys=[admin_id], backref='admin_logs', lazy=True)
+    admin = db.relationship('User', foreign_keys=[admin_id], backref=db.backref('admin_logs', cascade='all, delete-orphan'), lazy=True)
 
     def to_dict(self):
         return {
@@ -142,6 +201,80 @@ class Interest(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     interest_name = db.Column(db.String(100), nullable=False)
+
+class Education(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    school = db.Column(db.String(200), nullable=False)
+    degree = db.Column(db.String(200), nullable=False)
+    start_year = db.Column(db.String(20), nullable=False)
+    end_year = db.Column(db.String(20), nullable=False)
+
+class Experience(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    company = db.Column(db.String(200), nullable=False)
+    role = db.Column(db.String(200), nullable=False)
+    duration = db.Column(db.String(100), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+
+
+# ── New Models: Communities, Resources, RSVPs ───────────────────────────────
+
+class Community(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False, unique=True)
+    description = db.Column(db.Text, nullable=True)
+    banner_url = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+    members = db.relationship('CommunityMember', backref='community', lazy=True, cascade="all, delete-orphan")
+    
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+            "banner_url": self.banner_url,
+            "member_count": len(self.members),
+            "created_at": self.created_at.isoformat() if self.created_at else None
+        }
+
+class CommunityMember(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    community_id = db.Column(db.Integer, db.ForeignKey('community.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    role = db.Column(db.String(50), default='member') # member, admin
+    joined_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+
+class Resource(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    file_url = db.Column(db.String(255), nullable=False)
+    subject = db.Column(db.String(100), nullable=True)
+    uploader_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    downloads = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "title": self.title,
+            "description": self.description,
+            "file_url": self.file_url,
+            "subject": self.subject,
+            "uploader_id": self.uploader_id,
+            "uploader_name": self.uploader.name if self.uploader else "Unknown",
+            "downloads": self.downloads,
+            "created_at": self.created_at.isoformat() if self.created_at else None
+        }
+
+class EventRSVP(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
 class Event(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -220,6 +353,10 @@ class Post(db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     likes_count = db.Column(db.Integer, default=0)
 
+    __table_args__ = (
+        db.Index('idx_post_created_at', 'created_at'),
+    )
+
     comments = db.relationship('PostComment', backref='post', lazy=True, cascade="all, delete-orphan")
     likes = db.relationship('PostLike', backref='post', lazy=True, cascade="all, delete-orphan")
 
@@ -248,6 +385,10 @@ class PostComment(db.Model):
     content = db.Column(db.Text, nullable=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
 
+    __table_args__ = (
+        db.Index('idx_postcomment_post_id', 'post_id'),
+    )
+
     def to_dict(self):
         return {
             "id": self.id,
@@ -267,7 +408,7 @@ class RefreshToken(db.Model):
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     is_revoked = db.Column(db.Boolean, default=False)
     
-    user = db.relationship('User', backref='refresh_tokens', lazy=True)
+    user = db.relationship('User', backref=db.backref('refresh_tokens', cascade='all, delete-orphan'), lazy=True)
 
 class Notification(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -279,8 +420,12 @@ class Notification(db.Model):
     is_read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     
+    __table_args__ = (
+        db.Index('idx_notification_user_is_read', 'user_id', 'is_read'),
+    )
+    
     sender = db.relationship('User', foreign_keys=[sender_id], lazy=True)
-    user = db.relationship('User', foreign_keys=[user_id], backref='notifications', lazy=True)
+    user = db.relationship('User', foreign_keys=[user_id], backref=db.backref('notifications', cascade='all, delete-orphan'), lazy=True)
     
     def to_dict(self):
         return {
@@ -322,7 +467,7 @@ class ProjectMember(db.Model):
     status = db.Column(db.String(50), default='pending') # pending, accepted, rejected
     role = db.Column(db.String(50), default='member') # owner, member
     
-    user = db.relationship('User', backref='project_memberships', lazy=True)
+    user = db.relationship('User', backref=db.backref('project_memberships', cascade='all, delete-orphan'), lazy=True)
     
     def to_dict(self):
         return {

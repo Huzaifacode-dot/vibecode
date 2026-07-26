@@ -60,9 +60,11 @@ def get_feed(current_user_id: int, cursor: str = None, limit: int = 10) -> dict:
     query = (
         db.session.query(Post, func.coalesce(comments_sq.c.cnt, 0).label('comments_count'))
         .outerjoin(comments_sq, Post.id == comments_sq.c.post_id)
-        .filter(Post.user_id.notin_(excluded_ids))
         .order_by(Post.created_at.desc(), Post.id.desc())
     )
+
+    if excluded_ids:
+        query = query.filter(Post.user_id.notin_(excluded_ids))
 
     if cursor:
         dt, row_id = decode_cursor(cursor)

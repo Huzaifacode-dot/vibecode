@@ -16,7 +16,7 @@ import uuid
 import secrets
 import logging
 from extensions import db, limiter
-from models import User, RefreshToken, Skill, Interest
+from models import User, RefreshToken, Skill, Interest, Education, Experience
 from utils.auth import login_required, encode_auth_token, generate_refresh_token, hash_token
 from utils.validators import validate_email, validate_password
 from core.exceptions import ValidationError, AuthError, ConflictError, NotFoundError, BadRequestError, SuspendedError
@@ -89,10 +89,10 @@ def login():
     db.session.commit()
 
     csrf_token = str(uuid.uuid4())
-    resp = make_response(jsonify({"message": "Login successful.", "user": user.to_dict()}))
-    resp.set_cookie('access_token', token, httponly=True, samesite='Strict', secure=False, max_age=2*60*60)
-    resp.set_cookie('refresh_token', refresh_token, httponly=True, samesite='Strict', secure=False, max_age=7*24*60*60)
-    resp.set_cookie('csrf_token', csrf_token, httponly=False, samesite='Strict', secure=False, max_age=7*24*60*60)
+    resp = make_response(jsonify({"message": "Login successful.", "user": user.to_dict(), "access_token": token, "refresh_token": refresh_token}))
+    resp.set_cookie('access_token', token, httponly=True, samesite='Lax', secure=False, max_age=2*60*60)
+    resp.set_cookie('refresh_token', refresh_token, httponly=True, samesite='Lax', secure=False, max_age=7*24*60*60)
+    resp.set_cookie('csrf_token', csrf_token, httponly=False, samesite='Lax', secure=False, max_age=7*24*60*60)
     return resp, 200
 
 
@@ -102,6 +102,9 @@ def login():
 @limiter.limit("10 per minute")
 def refresh():
     raw_refresh = request.cookies.get('refresh_token')
+    if not raw_refresh:
+        data = request.get_json(silent=True) or {}
+        raw_refresh = data.get('refresh_token')
     if not raw_refresh:
         raise AuthError("Refresh token missing.")
 
@@ -122,9 +125,10 @@ def refresh():
     resp = make_response(jsonify({
         "message": "Token refreshed.",
         "user": user.to_dict() if user else None,
+        "access_token": new_token
     }))
-    resp.set_cookie('access_token', new_token, httponly=True, samesite='Strict', secure=False, max_age=2*60*60)
-    resp.set_cookie('csrf_token', csrf_token, httponly=False, samesite='Strict', secure=False, max_age=7*24*60*60)
+    resp.set_cookie('access_token', new_token, httponly=True, samesite='Lax', secure=False, max_age=2*60*60)
+    resp.set_cookie('csrf_token', csrf_token, httponly=False, samesite='Lax', secure=False, max_age=7*24*60*60)
     return resp, 200
 
 
@@ -193,6 +197,74 @@ def add_skills(current_user):
     db.session.commit()
     return jsonify({"message": "Skills and interests updated.", "user": current_user.to_dict()}), 200
 
+@auth_bp.route('/update_profile', methods=['POST'])
+@login_required
+def update_profile(current_user):
+    data = request.get_json() or {}
+    
+    if 'name' in data:
+        current_user.name = data['name'].strip()
+    if 'bio' in data:
+        current_user.bio = data['bio'].strip()
+    if 'branch' in data:
+        current_user.branch = data['branch'].strip()
+    if 'year' in data:
+        current_user.year = data['year'].strip()
+        
+    db.session.commit()
+    return jsonify({"message": "Profile updated successfully.", "user": current_user.to_dict()}), 200
+
+@auth_bp.route('/add_education', methods=['POST'])
+@login_required
+def add_education(current_user):
+    data = request.get_json() or {}
+    edu = Education(
+        user_id=current_user.id,
+        school=data.get('school', '').strip(),
+        degree=data.get('degree', '').strip(),
+        start_year=data.get('start_year', '').strip(),
+        end_year=data.get('end_year', '').strip()
+    )
+    db.session.add(edu)
+    db.session.commit()
+    db.session.refresh(current_user)
+    return jsonify({"message": "Education added successfully.", "user": current_user.to_dict()}), 200
+
+@auth_bp.route('/delete_education/<int:edu_id>', methods=['DELETE'])
+@login_required
+def delete_education(current_user, edu_id):
+    edu = Education.query.filter_by(id=edu_id, user_id=current_user.id).first()
+    if edu:
+        db.session.delete(edu)
+        db.session.commit()
+        db.session.refresh(current_user)
+    return jsonify({"message": "Education removed.", "user": current_user.to_dict()}), 200
+
+@auth_bp.route('/add_experience', methods=['POST'])
+@login_required
+def add_experience(current_user):
+    data = request.get_json() or {}
+    exp = Experience(
+        user_id=current_user.id,
+        company=data.get('company', '').strip(),
+        role=data.get('role', '').strip(),
+        duration=data.get('duration', '').strip(),
+        description=data.get('description', '').strip()
+    )
+    db.session.add(exp)
+    db.session.commit()
+    db.session.refresh(current_user)
+    return jsonify({"message": "Experience added successfully.", "user": current_user.to_dict()}), 200
+
+@auth_bp.route('/delete_experience/<int:exp_id>', methods=['DELETE'])
+@login_required
+def delete_experience(current_user, exp_id):
+    exp = Experience.query.filter_by(id=exp_id, user_id=current_user.id).first()
+    if exp:
+        db.session.delete(exp)
+        db.session.commit()
+        db.session.refresh(current_user)
+    return jsonify({"message": "Experience removed.", "user": current_user.to_dict()}), 200
 
 # ── Profile Photo ─────────────────────────────────────────────────────────────
 
@@ -205,10 +277,10 @@ def upload_profile_photo(current_user):
 
     ALLOWED = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
-    if 'photo' not in request.files:
+    file = request.files.get('profile_photo') or request.files.get('photo')
+    if not file:
         raise ValidationError("No photo file provided.", errors={"photo": ["Required."]})
 
-    file = request.files['photo']
     if not file.filename:
         raise ValidationError("Empty filename.", errors={"photo": ["File must have a name."]})
 
@@ -315,3 +387,113 @@ def reset_password():
     user.reset_expires = None
     db.session.commit()
     return jsonify({"message": "Password reset successfully."}), 200
+
+
+# ── Change Password (authenticated) ──────────────────────────────────────────
+
+@auth_bp.route('/change_password', methods=['POST'])
+@login_required
+def change_password(current_user):
+    """
+    POST /api/v1/auth/change_password
+    Auth: login_required
+    Allows logged-in users to change their password securely.
+    """
+    data = request.get_json() or {}
+    current_password = data.get('current_password', '')
+    new_password = data.get('new_password', '')
+
+    if not current_password or not new_password:
+        raise ValidationError("Both current and new password are required.",
+                              errors={"fields": ["Required."]})
+
+    if not check_password_hash(current_user.password_hash, current_password):
+        raise AuthError("Current password is incorrect.")
+
+    if len(new_password) < 8:
+        raise ValidationError("New password must be at least 8 characters.",
+                              errors={"new_password": ["Too short."]})
+
+    current_user.password_hash = generate_password_hash(new_password)
+    db.session.commit()
+    return jsonify({"message": "Password changed successfully."}), 200
+
+
+# ── Onboarding ────────────────────────────────────────────────────────────────
+
+@auth_bp.route('/onboarding/step', methods=['POST'])
+@login_required
+def save_onboarding_step(current_user):
+    """
+    Save onboarding progress after each step.
+    Accepts partial profile data and the current step number.
+    """
+    data = request.get_json() or {}
+    step = data.get('step', 0)
+
+    # Step 2 – Basic Profile
+    if 'name' in data:
+        current_user.name = data['name'].strip()
+    if 'username' in data:
+        uname = data['username'].strip().lower()
+        # Check uniqueness (exclude self)
+        existing = User.query.filter(User.username == uname, User.id != current_user.id).first()
+        if existing:
+            return jsonify({"message": "Username already taken."}), 409
+        current_user.username = uname
+    if 'bio' in data:
+        current_user.bio = data['bio'].strip()
+    if 'phone' in data:
+        current_user.phone = data['phone'].strip()
+    if 'date_of_birth' in data:
+        current_user.date_of_birth = data['date_of_birth'].strip()
+
+    # Step 3 – Academic Info
+    if 'college' in data:
+        current_user.college = data['college'].strip()
+    if 'department' in data:
+        current_user.department = data['department'].strip()
+    if 'degree' in data:
+        current_user.degree = data['degree'].strip()
+    if 'branch' in data:
+        current_user.branch = data['branch'].strip()
+    if 'year' in data:
+        current_user.year = data['year'].strip()
+    if 'semester' in data:
+        current_user.semester = data['semester'].strip()
+
+    # Step 4 – Skills & Interests
+    if 'skills' in data:
+        Skill.query.filter_by(user_id=current_user.id).delete()
+        for name in [s.strip().lower() for s in data['skills'] if s.strip()]:
+            db.session.add(Skill(user_id=current_user.id, skill_name=name))
+    if 'interests' in data:
+        Interest.query.filter_by(user_id=current_user.id).delete()
+        for name in [i.strip().lower() for i in data['interests'] if i.strip()]:
+            db.session.add(Interest(user_id=current_user.id, interest_name=name))
+
+    # Step 5 – Professional Links
+    if 'github_url' in data:
+        current_user.github_url = data['github_url'].strip()
+    if 'linkedin_url' in data:
+        current_user.linkedin_url = data['linkedin_url'].strip()
+    if 'portfolio_url' in data:
+        current_user.portfolio_url = data['portfolio_url'].strip()
+
+    # Update the last completed step if it's further than what's stored
+    if step > (current_user.onboarding_step or 0):
+        current_user.onboarding_step = step
+
+    db.session.commit()
+    return jsonify({"message": "Progress saved.", "user": current_user.to_dict()}), 200
+
+
+@auth_bp.route('/onboarding/complete', methods=['POST'])
+@login_required
+def complete_onboarding(current_user):
+    """Mark onboarding as fully completed. Never show again."""
+    current_user.onboarding_completed = True
+    current_user.onboarding_step = 6
+    db.session.commit()
+    return jsonify({"message": "Onboarding complete!", "user": current_user.to_dict()}), 200
+

@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
 from extensions import db
-from models import User, Post, Event, Block
+from models import User, Post, Event, Block, Community, Resource
 from utils.auth import login_required
 
 search_bp = Blueprint('search', __name__)
@@ -39,5 +39,20 @@ def search(current_user):
             (Event.description.ilike(f"%{query}%"))
         ).limit(10).all()
         results['events'] = [e.to_dict() for e in events]
+        
+    if type_param in ['all', 'communities']:
+        communities = Community.query.filter(
+            (Community.name.ilike(f"%{query}%")) | 
+            (Community.description.ilike(f"%{query}%"))
+        ).limit(10).all()
+        results['communities'] = [c.to_dict() for c in communities]
+
+    if type_param in ['all', 'resources']:
+        resources = Resource.query.filter(
+            (Resource.title.ilike(f"%{query}%")) | 
+            (Resource.description.ilike(f"%{query}%")) |
+            (Resource.subject.ilike(f"%{query}%"))
+        ).limit(10).all()
+        results['resources'] = [r.to_dict() for r in resources]
         
     return jsonify({"results": results, "query": query, "type": type_param}), 200

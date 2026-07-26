@@ -10,17 +10,12 @@ export function initSocket() {
     socket = io(socketUrl);
     
     socket.on('connect', () => {
-        console.log('Socket connected:', socket.id);
-        const userStr = localStorage.getItem('user');
-        if (userStr) {
-            window.fetchNotifications();
-            const user = JSON.parse(userStr);
-            socket.emit('join_user_room', { user_id: user.id });
+        if (state.currentUser) {
+            socket.emit('join_user_room', { user_id: state.currentUser.id });
         }
     });
 
     socket.on('receive_message', (msg) => {
-        console.log('New message received via socket', msg);
         if (state.selectedChatUser && (msg.sender_id === state.selectedChatUser || msg.receiver_id === state.selectedChatUser)) {
             const container = document.getElementById('chat-messages');
             if (container) {
@@ -31,6 +26,10 @@ export function initSocket() {
                 container.appendChild(msgDiv);
                 container.scrollTop = container.scrollHeight;
             }
+            // Send read receipt if we received a message from the active user
+            if (msg.sender_id === state.selectedChatUser) {
+                socket.emit('message_read', { sender_id: state.currentUser.id, receiver_id: state.selectedChatUser, message_id: msg.id });
+            }
         }
         if (document.getElementById('recent-chats-list')) {
             window.fetchRecentChats(); 
@@ -40,5 +39,34 @@ export function initSocket() {
     socket.on('new_notification', (notif) => {
         showToast(notif.content || 'New notification', 'info');
         window.fetchNotifications(); 
+    });
+
+    socket.on('user_typing', (data) => {
+        if (state.selectedChatUser && data.sender_id === state.selectedChatUser) {
+            const typingInd = document.getElementById('typing-indicator');
+            if (typingInd) typingInd.style.display = 'flex';
+        }
+    });
+
+    socket.on('user_stop_typing', (data) => {
+        if (state.selectedChatUser && data.sender_id === state.selectedChatUser) {
+            const typingInd = document.getElementById('typing-indicator');
+            if (typingInd) typingInd.style.display = 'none';
+        }
+    });
+
+    socket.on('message_read_receipt', (data) => {
+        if (state.selectedChatUser && data.sender_id === state.selectedChatUser) {
+            // Find the message element and add a read tick
+            const msgs = document.querySelectorAll('.message.sent');
+            msgs.forEach(msg => {
+                if (!msg.querySelector('.read-receipt')) {
+                    const receipt = document.createElement('span');
+                    receipt.className = 'read-receipt';
+                    receipt.innerHTML = ' <i class="fas fa-check-double text-[10px] text-brand-500"></i>';
+                    msg.querySelector('.content').appendChild(receipt);
+                }
+            });
+        }
     });
 }

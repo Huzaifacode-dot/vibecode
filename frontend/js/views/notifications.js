@@ -16,18 +16,43 @@ export async function fetchNotifications() {
             badge.textContent = unread > 0 ? unread : '';
             badge.style.display = unread > 0 ? 'flex' : 'none';
         }
-        // Update dropdown if it exists
-        const list = document.getElementById('notification-dropdown');
+        
+        // Use the new inner container
+        const list = document.getElementById('notification-dropdown-inner') 
+                  || document.getElementById('notification-dropdown');
         if (list) {
             if (notifs.length === 0) {
-                list.innerHTML = '<div style="padding: 1rem; text-align: center;">No notifications</div>';
+                list.innerHTML = `
+                <div style="padding:32px 16px;text-align:center;color:var(--text-tertiary);">
+                    <i class="fas fa-bell-slash" style="font-size:28px;margin-bottom:10px;display:block;opacity:0.4;"></i>
+                    <div style="font-size:14px;font-weight:600;margin-bottom:4px;">All caught up!</div>
+                    <div style="font-size:12px;">No new notifications</div>
+                </div>`;
             } else {
-                list.innerHTML = notifs.map(n => `
-                    <div style="padding: 0.5rem 1rem; border-bottom: 1px solid var(--border); ${n.is_read ? '' : 'font-weight: bold; background: rgba(124,58,237,0.05);'}; cursor: pointer;" onclick="markNotifRead(${n.id})">
-                        ${n.content}
-                        <br><small style="color:var(--text-muted); font-weight:normal;">${new Date(n.created_at).toLocaleString()}</small>
-                    </div>
-                `).join('');
+                const iconMap = {
+                    'like': { icon: 'fa-heart', color: '#ef4444' },
+                    'comment': { icon: 'fa-comment', color: '#3b82f6' },
+                    'connection': { icon: 'fa-user-plus', color: '#10b981' },
+                    'mention': { icon: 'fa-at', color: '#8b5cf6' },
+                    'event': { icon: 'fa-calendar', color: '#f59e0b' },
+                };
+                list.innerHTML = notifs.map(n => {
+                    const type = Object.keys(iconMap).find(k => n.content?.toLowerCase().includes(k)) || 'comment';
+                    const { icon, color } = iconMap[type] || iconMap['comment'];
+                    return `
+                    <div onclick="markNotifRead(${n.id})" 
+                        style="display:flex;gap:12px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--border-subtle);transition:background 0.15s;background:${n.is_read ? 'transparent' : 'var(--bg-surface-2)'};"
+                        onmouseover="this.style.background='var(--bg-surface-2)'" onmouseout="this.style.background='${n.is_read ? 'transparent' : 'var(--bg-surface-2)'}'">
+                        <div style="width:36px;height:36px;border-radius:50%;background:${color}18;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="fas ${icon}" style="color:${color};font-size:13px;"></i>
+                        </div>
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-size:13px;font-weight:${n.is_read ? '400' : '600'};color:var(--text-primary);line-height:1.4;">${n.content}</div>
+                            <div style="font-size:11px;color:var(--text-tertiary);margin-top:3px;">${new Date(n.created_at).toLocaleString()}</div>
+                        </div>
+                        ${!n.is_read ? `<span style="width:8px;height:8px;background:var(--brand-500);border-radius:50%;flex-shrink:0;margin-top:4px;"></span>` : ''}
+                    </div>`;
+                }).join('');
             }
         }
     } catch (e) {

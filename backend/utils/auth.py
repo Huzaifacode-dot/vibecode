@@ -99,6 +99,10 @@ def login_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
         token = request.cookies.get('access_token')
+        if not token:
+            auth_header = request.headers.get('Authorization')
+            if auth_header and auth_header.startswith('Bearer '):
+                token = auth_header.split(' ')[1]
 
         if not token:
             raise AuthError("Authentication required. Please log in.")

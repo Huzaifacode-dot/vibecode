@@ -43,7 +43,8 @@ def ai_chat(current_user):
             response = reply
             break
 
+    user_name = current_user.name.split()[0] if current_user.name and current_user.name.split() else "User"
     return jsonify({
         "response": response,
-        "user_name": current_user.name.split()[0]
+        "user_name": user_name
     }), 200

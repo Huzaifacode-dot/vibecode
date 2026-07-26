@@ -1,38 +1,36 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Control Center | CampusConnect</title>
-    <link rel="stylesheet" href="admin.css">
+    <!-- New Modular Design System -->
+    <link rel="stylesheet" href="styles/tokens.css">
+    <link rel="stylesheet" href="styles/global.css">
+    <link rel="stylesheet" href="styles/components.css">
+    <link rel="stylesheet" href="styles/layout.css">
+    
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
-<body>
+<body class="dark-mode" style="background-color: var(--bg-surface);">
     <div class="app-layout">
         <!-- Sidebar Navigation -->
-        <aside class="sidebar" id="sidebar">
+        <aside class="sidebar">
             <div class="sidebar-logo">
-                <i class="fas fa-shield-alt text-danger"></i> <span class="logo-text">Control Center</span>
+                <i class="fas fa-shield-alt text-danger-500"></i> <span class="logo-text text-primary">Control Center</span>
             </div>
             <nav class="sidebar-nav">
-                <a href="#" onclick="navigateAdmin('dashboard')" id="nav-dashboard" class="active"><i
-                        class="fas fa-chart-pie"></i> <span>Platform Analytics</span></a>
-                <a href="#" onclick="navigateAdmin('users')" id="nav-users"><i class="fas fa-users"></i> <span>User
-                        Management</span></a>
-                <a href="#" onclick="navigateAdmin('fake')" id="nav-fake"><i class="fas fa-user-secret"></i> <span>Fake
-                        Profile Detection</span></a>
-                <a href="#" onclick="navigateAdmin('attendance')" id="nav-attendance"><i class="fas fa-user-clock"></i>
-                    <span>Attendance Monitoring</span></a>
-                <a href="#" onclick="navigateAdmin('events')" id="nav-events"><i class="fas fa-calendar-alt"></i>
-                    <span>Event Management</span></a>
+                <a href="#" onclick="navigateAdmin('dashboard')" id="nav-dashboard" class="active"><i class="fas fa-chart-pie"></i> <span>Platform Analytics</span></a>
+                <a href="#" onclick="navigateAdmin('users')" id="nav-users"><i class="fas fa-users"></i> <span>User Management</span></a>
+                <a href="#" onclick="navigateAdmin('fake')" id="nav-fake"><i class="fas fa-user-secret"></i> <span>Fake Profile Detection</span></a>
+                <a href="#" onclick="navigateAdmin('attendance')" id="nav-attendance"><i class="fas fa-user-clock"></i> <span>Attendance Monitoring</span></a>
+                <a href="#" onclick="navigateAdmin('events')" id="nav-events"><i class="fas fa-calendar-alt"></i> <span>Event Management</span></a>
                 <div style="flex: 1;"></div>
-                <a href="#" onclick="logout()" style="color: var(--danger);"><i class="fas fa-sign-out-alt"></i>
-                    <span>Logout
-                    </span></a>
+                <a href="#" onclick="logout()" class="text-danger-500"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></a>
             </nav>
         </aside>
 
@@ -40,29 +38,25 @@
         <main class="main-content">
             <!-- Top Navbar -->
             <header class="topbar">
-                <div class="topbar-left">
-                    <h2 style="margin:0; font-weight:600;"><span id="top-title">Platform Analytics</span><span
-                            class="badge"
-                            style="margin-left: 10px; background: rgba(239,68,68,0.2); color: #ef4444; border: 1px solid rgba(239,68,68,0.5);">ADMINISTRATOR</span>
-                    </h2>
+                <div class="topbar-left flex items-center gap-2">
+                    <h2 class="m-0 text-xl text-primary font-600" id="top-title">Platform Analytics</h2>
+                    <span class="badge badge-danger">ADMINISTRATOR</span>
                 </div>
                 <div class="topbar-right">
-                    <div class="profile-wrapper">
-                        <button class="profile-btn" onclick="toggleDropdown('profile-dropdown')">
-                            <span id="nav-username">Admin</span>
-                            <i class="fas fa-chevron-down text-sm"
-                                style="color: var(--text-muted); font-size:0.8rem;"></i>
+                    <div class="profile-wrapper" style="position: relative;">
+                        <button class="profile-btn flex items-center gap-2 bg-transparent border-none cursor-pointer text-primary" onclick="toggleDropdown('profile-dropdown')">
+                            <span id="nav-username" class="font-500">Admin</span>
+                            <i class="fas fa-chevron-down text-secondary text-xs"></i>
                         </button>
-                        <div class="dropdown-menu hidden" id="profile-dropdown">
-                            <a href="#" onclick="logout()" class="dropdown-item" style="color: var(--danger);"><i
-                                    class="fas fa-sign-out-alt"></i> Logout</a>
+                        <div class="card hidden p-2" id="profile-dropdown" style="position: absolute; top: 100%; right: 0; min-width: 150px; z-index: 300;">
+                            <a href="#" onclick="logout()" class="flex items-center gap-2 p-2 rounded hover:bg-surface-2 text-danger-500 font-500 transition" style="text-decoration: none;"><i class="fas fa-sign-out-alt"></i> Logout</a>
                         </div>
                     </div>
                 </div>
             </header>
 
             <!-- Views container -->
-            <div id="admin-app" class="view-container container">
+            <div id="admin-app" class="view-container p-8" style="max-width: 1200px; margin: 0 auto; width: 100%;">
                 <!-- Javascript will inject views here -->
             </div>
         </main>
@@ -77,8 +71,8 @@
             document.getElementById(id).classList.toggle('hidden');
         }
         window.onclick = function (event) {
-            if (!event.target.closest('.profile-wrapper') && !event.target.closest('.notification-wrapper')) {
-                const dropdowns = document.querySelectorAll('.dropdown-menu');
+            if (!event.target.closest('.profile-wrapper')) {
+                const dropdowns = document.querySelectorAll('#profile-dropdown');
                 dropdowns.forEach(d => {
                     if (!d.classList.contains('hidden')) d.classList.add('hidden');
                 });

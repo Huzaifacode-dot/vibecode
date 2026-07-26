@@ -30,6 +30,8 @@ def scan_for_fake_profiles(users):
         message_count = Message.query.filter_by(sender_id=u.id).count()
         # Account age in days (using created_at if exists, otherwise default to 1)
         created_at = getattr(u, 'created_at', None) or now
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
         age_days = (now - created_at).days
         if age_days < 1:
             age_days = 1
