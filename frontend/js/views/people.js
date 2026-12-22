@@ -393,7 +393,7 @@ export async function fetchPeople(page = 1) {
                 return `
                 <div class="dir-card ${isSelected ? 'selected' : ''}" id="dir-card-${u.id}" onclick="window.showProfilePreview(${u.id})">
                     <div class="dir-avatar-wrapper">
-                        <img loading="lazy" src="${u.profile_photo ? 'http://localhost:5000' + u.profile_photo : 'https://via.placeholder.com/150'}" class="dir-avatar">
+                        <img loading="lazy" src="${u.profile_photo ? '' + u.profile_photo : 'https://via.placeholder.com/150'}" class="dir-avatar">
                         <div class="status-dot ${status.class}" title="${status.text}"></div>
                     </div>
                     
@@ -462,7 +462,7 @@ window.showProfilePreview = (userId) => {
         
         <div class="preview-body">
             <div style="text-align: center;">
-                <img loading="lazy" src="${user.profile_photo ? 'http://localhost:5000' + user.profile_photo : 'https://via.placeholder.com/200'}" class="preview-avatar">
+                <img loading="lazy" src="${user.profile_photo ? '' + user.profile_photo : 'https://via.placeholder.com/200'}" class="preview-avatar">
                 
                 <h2 class="text-xl text-primary font-bold mt-3 mb-1">${user.name}</h2>
                 <p class="text-sm text-secondary m-0">${user.role === 'faculty' ? 'Faculty Member' : 'Student'}</p>
@@ -531,7 +531,7 @@ export async function fetchPendingRequests() {
                 <div class="flex flex-wrap gap-3">
                     ${data.pending_requests.map(r => `
                         <div class="flex items-center gap-3 p-3 bg-surface border subtle rounded shadow-sm" style="flex: 1; min-width: 260px;">
-                            <img loading="lazy" src="${r.profile_photo ? 'http://localhost:5000' + r.profile_photo : 'https://via.placeholder.com/48'}" class="avatar avatar-md" style="border-radius: 50%;">
+                            <img loading="lazy" src="${r.profile_photo ? '' + r.profile_photo : 'https://via.placeholder.com/48'}" class="avatar avatar-md" style="border-radius: 50%;">
                             <div class="flex-col flex" style="flex:1">
                                 <strong class="text-sm text-primary m-0">${r.name}</strong>
                                 <p class="text-xs text-secondary m-0">${r.branch || 'Student'}</p>

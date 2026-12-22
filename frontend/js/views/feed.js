@@ -29,7 +29,7 @@ const reactions = [
 
 export function renderFeed() {
     const user = state.currentUser || {};
-    const avatar = user.profile_photo ? `http://localhost:5000${user.profile_photo}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'U')}&background=6366f1&color=fff&size=128`;
+    const avatar = user.profile_photo ? `${user.profile_photo}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'U')}&background=6366f1&color=fff&size=128`;
     const suggestion = aiSuggestions[Math.floor(Math.random() * aiSuggestions.length)];
 
     return `
@@ -256,7 +256,7 @@ async function fetchFeedSidebar() {
             } else {
                 sugList.innerHTML = suggestions.map(s => {
                     const av = s.profile_photo
-                        ? `http://localhost:5000${s.profile_photo}`
+                        ? `${s.profile_photo}`
                         : `https://ui-avatars.com/api/?name=${encodeURIComponent(s.name)}&background=6366f1&color=fff&size=64`;
                     return `
                     <div class="flex gap-3 items-center mb-4">
@@ -276,7 +276,7 @@ async function fetchFeedSidebar() {
 function buildPostCard(post) {
     const authorName = post.author_name || 'Student';
     const avatar = post.author_photo
-        ? `http://localhost:5000${post.author_photo}`
+        ? `${post.author_photo}`
         : `https://ui-avatars.com/api/?name=${encodeURIComponent(authorName)}&background=6366f1&color=fff&size=96`;
     const isLiked = post.user_has_liked;
     const isOwner = post.user_id === state.currentUser?.id;
@@ -315,7 +315,7 @@ function buildPostCard(post) {
         <!-- Post Image -->
         ${post.image_url ? `
         <div style="margin: 0;">
-            <img loading="lazy" src="http://localhost:5000${post.image_url}" style="width:100%;max-height:360px;object-fit:cover;display:block;">
+            <img loading="lazy" src="${post.image_url}" style="width:100%;max-height:360px;object-fit:cover;display:block;">
         </div>` : ''}
 
         <!-- Action Bar -->

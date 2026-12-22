@@ -693,7 +693,7 @@ window.handleNewMessageSearch = async (e) => {
         
         container.innerHTML = users.map(u => {
             if (u.id === state.currentUser.id) return ''; // Skip self
-            const avatar = u.profile_photo ? 'http://localhost:5000' + u.profile_photo : `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=6366f1&color=fff&size=64&bold=true`;
+            const avatar = u.profile_photo ? '' + u.profile_photo : `https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=6366f1&color=fff&size=64&bold=true`;
             return `
             <div onclick="window.startNewChat(${u.id}, '${u.name.replace(/'/g,"\\'")}', '${u.profile_photo || ''}')" style="display:flex; align-items:center; gap: 12px; padding: 10px; border-radius: 8px; cursor: pointer; transition: background 0.15s;" onmouseover="this.style.background='var(--bg-surface-2)'" onmouseout="this.style.background='transparent'">
                 <img src="${avatar}" style="width:40px; height:40px; border-radius:50%; object-fit:cover;">
@@ -991,7 +991,7 @@ function buildMessageBubble(m, prevSenderId = null) {
         ? (m.timestamp.includes(' ') ? m.timestamp.split(' ')[1]?.substring(0,5) : m.timestamp)
         : (m.time || '');
     const avatar = m.sender_photo
-        ? `http://localhost:5000${m.sender_photo}`
+        ? `${m.sender_photo}`
         : m.avatar
             ? `https://ui-avatars.com/api/?name=${encodeURIComponent(m.avatar)}&background=6366f1&color=fff&size=64&bold=true`
             : `https://ui-avatars.com/api/?name=${encodeURIComponent(m.sender_name || m.sender || 'U')}&background=6366f1&color=fff&size=64&bold=true`;
@@ -1130,7 +1130,7 @@ function renderDMSidebar(list) {
         } else {
             row.innerHTML = onlineList.map(c => {
                 const avatar = c.other_user_photo
-                    ? `http://localhost:5000${c.other_user_photo}`
+                    ? `${c.other_user_photo}`
                     : `https://ui-avatars.com/api/?name=${encodeURIComponent(c.other_user_name)}&background=6366f1&color=fff&size=64&bold=true`;
                 return `
                 <div onclick="window.selectChatUser(${c.other_user_id},'${c.other_user_name.replace(/'/g,"\\'")}','${c.other_user_photo || ''}')"
@@ -1152,7 +1152,7 @@ function renderDMSidebar(list) {
     }
     container.innerHTML = list.map(c => {
         const avatar = c.other_user_photo
-            ? `http://localhost:5000${c.other_user_photo}`
+            ? `${c.other_user_photo}`
             : `https://ui-avatars.com/api/?name=${encodeURIComponent(c.other_user_name)}&background=6366f1&color=fff&size=64&bold=true`;
         const isOnline = false; // Real online status should come from backend
         const isMuted = mutedConvs.has(c.other_user_id);
@@ -1230,7 +1230,7 @@ export function selectChatUser(id, name, photoUrl) {
     document.getElementById('reply-preview-bar').style.display = 'none';
 
     const avatar = photoUrl
-        ? `http://localhost:5000${photoUrl}`
+        ? `${photoUrl}`
         : `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=6366f1&color=fff&size=96&bold=true`;
 
     const isOnline = Math.random() > 0.3;

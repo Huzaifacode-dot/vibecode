@@ -645,7 +645,7 @@ window.toggleSaveEvent = function(id, btn) {
 
 window.shareEvent = function(title, id) {
     if (navigator.clipboard) {
-        navigator.clipboard.writeText(`Check out "${title}" on CampusConnect! — localhost:8080/#events`);
+        navigator.clipboard.writeText(`Check out "${title}" on CampusConnect! — ${window.location.origin}/#events`);
         showToast('Event link copied to clipboard 📋', 'success');
     } else {
         showToast(`Share: "${title}"`, 'info');

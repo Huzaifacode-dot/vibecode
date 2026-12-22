@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 logger.addFilter(RequestIdFilter())
 
 # Add FileHandler for 500s
-file_handler = logging.FileHandler('error.log')
+file_handler = logging.FileHandler(os.environ.get('ERROR_LOG_PATH', 'error.log'))
 file_handler.setLevel(logging.ERROR)
 file_formatter = logging.Formatter('%(asctime)s [%(levelname)s] %(module)s - %(message)s')
 file_handler.setFormatter(file_formatter)
@@ -57,7 +57,7 @@ def create_app(config_name=None):
     app.extensions['socketio'] = socketio
     
     # Configure Upload folder
-    app.config['UPLOAD_FOLDER'] = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'uploads')
+    app.config['UPLOAD_FOLDER'] = os.environ.get('UPLOAD_FOLDER') or os.path.join(os.path.abspath(os.path.dirname(__file__)), 'uploads')
     if not os.path.exists(app.config['UPLOAD_FOLDER']):
         os.makedirs(app.config['UPLOAD_FOLDER'])
         

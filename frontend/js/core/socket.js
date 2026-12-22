@@ -6,6 +6,9 @@ export let socket = null;
 
 export function initSocket() {
     if (socket) return;
+    // Real-time sockets need a long-running server; serverless hosts (e.g. Vercel)
+    // can't keep them open, so chat falls back to plain REST there.
+    if (typeof io === 'undefined' || window.location.hostname.endsWith('.vercel.app')) return;
     const socketUrl = API_URL.replace('/api/v1', '');
     socket = io(socketUrl);
     

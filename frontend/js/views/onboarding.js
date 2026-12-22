@@ -255,7 +255,7 @@ function renderStep1() {
 // ── Step 2: Basic Profile ─────────────────────────────────────────────────────
 function renderStep2() {
     const u = state.currentUser || {};
-    const photoSrc = u.profile_photo ? 'http://localhost:5000' + u.profile_photo : '';
+    const photoSrc = u.profile_photo ? '' + u.profile_photo : '';
     return `
     <div class="onboarding-header">
         <div class="onboarding-step-badge"><i class="fas fa-user"></i> Step 2 of ${TOTAL_STEPS}</div>
