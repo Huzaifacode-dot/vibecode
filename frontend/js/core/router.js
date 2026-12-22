@@ -27,7 +27,7 @@ export async function initApp() {
 
         document.getElementById('nav-username').textContent = state.currentUser.name.split(' ')[0];
         if (state.currentUser.profile_photo) {
-            document.getElementById('nav-avatar').src = `http://localhost:5000${state.currentUser.profile_photo}`;
+            document.getElementById('nav-avatar').src = `${state.currentUser.profile_photo}`;
         }
 
         initSocket(); 

@@ -1,0 +1,12 @@
+.venv
+backend/venv
+**/__pycache__
+*.db
+backend/instance
+backend/uploads
+backend/tests
+*.log
+backend/error.txt
+.env
+images
+docker-compose.yml

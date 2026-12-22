@@ -156,7 +156,7 @@ export function renderProfile() {
     // Completeness score
     const score = user.profile_completion || 30; // fallback to 30 if undefined
 
-    const avatar = user.profile_photo ? `http://localhost:5000${user.profile_photo}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'U')}&background=6366f1&color=fff&size=128`;
+    const avatar = user.profile_photo ? `${user.profile_photo}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name || 'U')}&background=6366f1&color=fff&size=128`;
     
     return `
         <div class="profile-grid-layout">
