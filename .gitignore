@@ -39,3 +39,5 @@ error.txt
 
 # Antigravity / Gemini
 .gemini/
+.vercel
+.env*
